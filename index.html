@@ -796,5 +796,40 @@ say("Выберите режим игры.");
   };
 })();
 </script>
+<script>
+(function(){
+  var BOT = "MorskoyBoy2026_bot";
+  var copyBtn = document.getElementById("copyCode");
+  if (copyBtn) {
+    var inv = document.createElement("button");
+    inv.className = "main";
+    inv.textContent = "Пригласить друга в Telegram ✈️";
+    inv.onclick = function(){
+      var code = document.getElementById("codeShow").textContent.trim();
+      if (!code || code === "…") return;
+      var link = "https://t." + "me/" + BOT + "?startapp=" + code;
+      var txt = "Го в Морской бой! Нажми на ссылку, чтобы зайти ко мне в игру (код: " + code + "):";
+      var share = "https://t." + "me/share/url?url=" + encodeURIComponent(link) + "&text=" + encodeURIComponent(txt);
+      if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.openTelegramLink) {
+        window.Telegram.WebApp.openTelegramLink(share);
+      } else {
+        window.open(share, "_blank");
+      }
+    };
+    copyBtn.parentNode.insertBefore(inv, copyBtn.nextSibling);
+  }
+  var tg = window.Telegram && window.Telegram.WebApp;
+  var p = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || new URLSearchParams(location.search).get("startapp");
+  if (p && /^[A-Z0-9]{6}$/i.test(p.trim())) {
+    setTimeout(function(){
+      var g = document.getElementById("mGuest");
+      if (g) g.click();
+      var inp = document.getElementById("codeIn");
+      var go = document.getElementById("guestGo");
+      if (inp && go) { inp.value = p.trim().toUpperCase(); go.click(); }
+    }, 300);
+  }
+})();
+</script>
 </body>
 </html>

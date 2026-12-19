@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Морской бой</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Neucha&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#fdfcf7; --grid:#c3d5ea; --ink:#2c2c31; --pencil:#4a4a52; --muted:#6c6c75;
+  --red:#d3342f; --blue:#2c5db5; --hl:#ffe45e; --sticky:#fff4a8; --margin:#e8a1a1;
+  color-scheme:light; box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box}
+html{background:var(--paper)}
+body{
+  margin:0;min-height:100vh;color:var(--ink);
+  font-family:"Neucha","Segoe Print","Comic Sans MS",cursive;font-size:18px;line-height:1.35;
+  background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;background-position:-1px -1px;
+}
+body::before{
+  content:"";position:fixed;top:0;bottom:0;left:max(12px,calc(50% - 248px));width:6px;
+  border-left:1.5px solid var(--margin);border-right:1.5px solid var(--margin);pointer-events:none;z-index:0;
+}
+main{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:16px 14px 28px 36px}
+h1{font-size:42px;margin:2px 0 0;font-weight:400;letter-spacing:.5px;text-decoration:underline wavy var(--pencil);text-decoration-thickness:1.5px;text-underline-offset:7px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sub{color:var(--muted);margin:8px 0 14px;font-size:17px}
+#status{
+  background:var(--sticky);border-radius:2px 3px 2px 4px;padding:12px 14px;font-size:20px;min-height:54px;margin-bottom:20px;
+  transform:rotate(-.6deg);box-shadow:2px 3px 0 rgba(0,0,0,.12),0 10px 12px -10px rgba(0,0,0,.4);
+}
+section{margin-bottom:20px}
+.head{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 8px}
+.head h2{font-size:26px;font-weight:400;margin:0}
+.head span{font-size:16px;color:var(--muted)}
+
+.board{
+  position:relative;display:grid;grid-template-columns:repeat(11,1fr);width:100%;
+  border:3px solid var(--pencil);border-radius:3px 7px 3px 6px;background:var(--paper);
+  box-shadow:3px 3px 0 rgba(60,60,70,.22);
+}
+.board div{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--pencil);background:transparent;border:.5px solid var(--grid);position:relative}
+.board .c{color:transparent}
+#enemy.on .c.q{cursor:crosshair}
+#enemy.on .c.q:active{background:rgba(255,228,94,.7)}
+.c.k{background:rgba(110,110,120,.14)}
+.ship{position:absolute;pointer-events:none;z-index:1;display:block}
+.ship svg{width:100%;height:100%;display:block;overflow:visible}
+.ship.sk svg{filter:grayscale(1);opacity:.7}
+.c.m::after{content:"";width:20%;height:20%;border-radius:50%;background:var(--blue)}
+.c.h::before,.c.h::after{content:"";position:absolute;width:80%;height:3.5px;background:var(--red);border-radius:3px;transform:rotate(45deg);z-index:2}
+.c.h::after{transform:rotate(-45deg)}
+
+.btns{display:flex;gap:12px;flex-wrap:wrap;margin-top:6px}
+button{
+  font:inherit;font-size:19px;padding:10px 18px;min-height:48px;cursor:pointer;color:var(--ink);background:transparent;
+  border:2.5px solid var(--ink);border-radius:255px 15px 225px 15px/15px 225px 15px 255px;box-shadow:2px 3px 0 rgba(0,0,0,.18);
+}
+button.main{background:var(--hl)}
+button:active{transform:translate(1px,2px);box-shadow:none}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px dashed var(--red);outline-offset:3px}
+#sndBtn{min-height:42px;padding:4px 12px;font-size:20px}
+.sel{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.sel button{padding:6px 12px;min-height:42px;font-size:17px}
+.sel button.on{background:var(--hl)}
+
+input,textarea{font:inherit;font-size:22px;color:var(--ink);background:transparent;border:none;border-bottom:2.5px solid var(--ink);border-radius:0;padding:6px 4px;min-height:46px}
+input{text-transform:uppercase;letter-spacing:3px}
+#chatIn{flex:1;min-width:0;text-transform:none;letter-spacing:normal;font-size:19px}
+.chatrow{display:flex;gap:10px;align-items:flex-end}
+.chatlog{
+  height:144px;overflow-y:auto;padding:0 10px;margin-bottom:10px;font-size:18px;line-height:24px;word-break:break-word;
+  border:2px solid var(--pencil);border-radius:4px 7px 4px 6px;
+  background:repeating-linear-gradient(transparent 0 23px,var(--grid) 23px 24px),rgba(255,255,255,.8);
+}
+
+.menu,.step{display:flex;flex-direction:column;gap:12px;margin-bottom:14px}
+.step p{margin:0;font-size:21px}
+.code{
+  font-size:42px;letter-spacing:8px;text-align:center;padding:10px;background:rgba(255,255,255,.65);
+  border:2.5px dashed var(--pencil);border-radius:6px 12px 5px 10px;transform:rotate(-.8deg);
+}
+.pl{background:rgba(255,255,255,.65);border:2px dashed var(--muted);border-radius:5px 9px 5px 8px;padding:10px 12px;color:var(--muted)}
+.pl.on{border-style:solid;border-color:var(--ink);color:var(--ink)}
+.rules{font-size:16px;color:var(--muted);margin-top:20px}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><h1>Морской бой</h1><button id="sndBtn" aria-label="Звук">🔊</button></div>
+  <p class="sub">Поле 10×10. Против компьютера или с другом, без регистрации.</p>
+  <div id="status" role="status" aria-live="polite"></div>
+
+  <div id="menu" class="menu">
+    <button id="mAI" class="main">Играть против компьютера</button>
+    <button id="mHost">С другом: создать игру</button>
+    <button id="mGuest">С другом: войти в игру</button>
+  </div>
+
+  <div id="lobbyBox" class="hide">
+    <div class="step"><p>Код игры. Отправьте его другу</p>
+      <div id="codeShow" class="code">…</div>
+      <button id="copyCode">Скопировать код</button></div>
+    <div class="step"><p>Игроки</p>
+      <div id="pl1" class="pl on"></div>
+      <div id="pl2" class="pl"></div></div>
+    <button id="lobbyStart" class="main">Начать игру</button>
+    <p id="lobbyHint" class="sub"></p>
+    <button class="backBtn">Выйти из лобби</button>
+  </div>
+
+  <div id="guestBox" class="hide">
+    <div class="step"><p>Введите код, который прислал друг</p>
+      <input id="codeIn" maxlength="8" placeholder="КОД" aria-label="Код игры" autocapitalize="characters">
+      <button id="guestGo" class="main">Войти в игру</button></div>
+    <button class="backBtn">Назад</button>
+  </div>
+
+  <div id="game" class="hide">
+    <section id="enemyBox" class="hide">
+      <div class="head"><h2>Поле противника</h2><span id="enemyLeft"></span></div>
+      <div id="enemy" class="board"></div>
+    </section>
+    <section>
+      <div class="head"><h2>Ваш флот</h2><span id="myLeft"></span></div>
+      <div id="mine" class="board"></div>
+    </section>
+    <section id="placer" class="hide">
+      <div class="head"><h2>Расстановка</h2><span id="plLeft"></span></div>
+      <div id="selRow" class="sel"></div>
+      <div class="btns">
+        <button id="rot">Положение: горизонтально</button>
+        <button id="clear">Очистить</button>
+      </div>
+      <p class="sub">Выберите корабль и нажмите на клетку вашего поля. Нажмите на поставленный корабль, чтобы убрать его.</p>
+    </section>
+    <div class="btns">
+      <button id="shuffle">Случайно</button>
+      <button id="start" class="main">В бой</button>
+      <button id="rematch" class="main hide">Реванш</button>
+      <button class="backBtn">В меню</button>
+    </div>
+  </div>
+
+  <section id="chatBox" class="hide">
+    <div class="head"><h2>Чат</h2></div>
+    <div id="chatLog" class="chatlog"></div>
+    <div class="chatrow"><input id="chatIn" maxlength="200" placeholder="Сообщение…" autocomplete="off"><button id="chatSend">Отправить</button></div>
+  </section>
+
+  <p class="rules">Правила: один четырёхпалубный, два трёхпалубных, три двухпалубных и четыре однопалубных корабля. Корабли не касаются друг друга. После попадания вы стреляете снова.</p>
+</main>
+<script>
+(function(){
+var N=10, FLEET=[4,3,3,2,2,2,1,1,1,1], L="АБВГДЕЖЗИК";
+var BROKERS=["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081"];
+var CH="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+var P,C,phase="menu",hits=[],turn="p",mode="ai";
+var ws=null,myId=Math.random().toString(36).slice(2,10),topic="",pingT=null,joinT=null,resendT=null,replies={},lobbyT=null,hbT=null,lobbySeen=0,started=false,netActive=false,brokerIdx=-1,codeNow="",reconnecting=false,joined=false,isHost=false,meReady=false,oppReady=false,waiting=false;
+var $=function(i){return document.getElementById(i)};
+function rnd(n){return Math.floor(Math.random()*n)}
+function grid(){var g=[];for(var i=0;i<N;i++)g.push(new Array(N).fill(0));return g}
+function free(o,r,c){for(var a=r-1;a<=r+1;a++)for(var b=c-1;b<=c+1;b++)if(a>=0&&b>=0&&a<N&&b<N&&o[a][b])return false;return true}
+function fleet(){
+  var occ=grid(),ships=[];
+  FLEET.forEach(function(len){
+    for(;;){
+      var h=Math.random()<.5,r=rnd(N-(h?0:len-1)),c=rnd(N-(h?len-1:0)),cells=[],ok=true,i;
+      for(i=0;i<len;i++)cells.push([r+(h?0:i),c+(h?i:0)]);
+      cells.forEach(function(x){if(!free(occ,x[0],x[1]))ok=false});
+      if(ok){cells.forEach(function(x){occ[x[0]][x[1]]=1});ships.push(cells);break}
+    }
+  });
+  return {occ:occ,ships:ships,shots:grid()};
+}
+function sunk(B,s){return s.every(function(x){return B.shots[x[0]][x[1]]===2})}
+function left(B){return B.ships.filter(function(s){return !sunk(B,s)}).length}
+function shipAt(B,r,c){return B.ships.filter(function(s){return s.some(function(x){return x[0]===r&&x[1]===c})})[0]}
+function fence(B,s){s.forEach(function(x){for(var a=x[0]-1;a<=x[0]+1;a++)for(var b=x[1]-1;b<=x[1]+1;b++)
+  if(a>=0&&b>=0&&a<N&&b<N&&!B.shots[a][b])B.shots[a][b]=1})}
+function shoot(B,r,c){
+  if(!B.occ[r][c]){B.shots[r][c]=1;return "miss"}
+  B.shots[r][c]=2;
+  var s=shipAt(B,r,c);
+  if(!sunk(B,s))return "hit";
+  fence(B,s);return "sunk";
+}
+function shipSVG(len){
+  var W=len*40,o='<svg viewBox="0 0 '+W+' 40" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#3a3a42" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">',x,i;
+  for(x=3;x<W-6;x+=10)o+='<path d="M'+x+' 37Q'+(x+5)+' 34.5 '+(x+10)+' 37" stroke="#2c5db5" stroke-width="1.2" opacity=".6"/>';
+  o+='<path d="M4 20H'+(W-3)+'Q'+(W-9)+' 34 '+(W-18)+' 34H11Q5 34 4 20Z" fill="#fffef9"/>';
+  for(x=12;x<W-22;x+=6)o+='<path d="M'+x+' 33L'+(x+4)+' 28" stroke-width="1" opacity=".7"/>';
+  for(x=14;x<W-24;x+=9)o+='<circle cx="'+x+'" cy="24" r="1.4" fill="#3a3a42" stroke="none"/>';
+  var bx=len===1?12:len===2?W*.5:W*.4;
+  o+='<rect x="'+bx+'" y="9" width="16" height="11" fill="#fffef9"/><path d="M'+(bx-2)+' 9H'+(bx+18)+'"/>';
+  o+='<rect x="'+(bx+3)+'" y="12" width="3" height="3" stroke-width="1"/><rect x="'+(bx+10)+'" y="12" width="3" height="3" stroke-width="1"/>';
+  if(len>=2){
+    var fx=len===2?W*.2:W*.64;
+    o+='<rect x="'+fx+'" y="10" width="7" height="10" fill="#f1ede0"/><path d="M'+fx+' 13H'+(fx+7)+'" stroke-width="1.2"/><path d="M'+(fx+3)+' 10q-3-3 0-6" stroke-width="1" opacity=".6"/>';
+    o+='<path d="M'+(bx+8)+' 9V1"/><path d="M'+(bx+8)+' 1l7 2-7 2" fill="#e9a3a3" stroke-width="1.2"/>';
+  }
+  if(len>=3){
+    var tx=W-30;
+    o+='<rect x="'+tx+'" y="15" width="9" height="5" fill="#fffef9"/><path d="M'+(tx+9)+' 17L'+(tx+18)+' 16.5" stroke-width="1.4"/>';
+  }
+  if(len>=4){
+    o+='<rect x="'+(W-46)+'" y="15" width="9" height="5" fill="#fffef9"/><path d="M'+(W-37)+' 17L'+(W-28)+' 16.5" stroke-width="1.4"/>';
+    o+='<rect x="10" y="15" width="9" height="5" fill="#fffef9"/><path d="M10 17L4 16.5" stroke-width="1.4"/>';
+  }
+  return o+'</svg>';
+}
+function overlay(B,showAll){
+  var h='';
+  B.ships.forEach(function(s0){
+    var sk=sunk(B,s0);
+    if(!showAll&&!sk)return;
+    var s=s0.slice().sort(function(a,b){return a[0]-b[0]||a[1]-b[1]}),len=s.length,r=s[0][0],c=s[0][1];
+    var hz=len===1||s[0][0]===s[1][0],u=100/11,st;
+    st=hz?"left:"+((c+1)*u)+"%;top:"+((r+1)*u)+"%;width:"+(len*u)+"%;height:"+u+"%"
+         :"left:"+((c+2)*u)+"%;top:"+((r+1)*u)+"%;width:"+(len*u)+"%;height:"+u+"%;transform:rotate(90deg);transform-origin:0 0";
+    h+='<i class="ship'+(sk?" sk":"")+'" style="'+st+'">'+shipSVG(len)+'</i>';
+  });
+  return h;
+}
+function draw(B,el,showShips,play){
+  var sk={};B.ships.forEach(function(s){if(sunk(B,s))s.forEach(function(x){sk[x[0]+","+x[1]]=1})});
+  var h='<div></div>',r,c,k;
+  for(c=0;c<N;c++)h+='<div>'+L[c]+'</div>';
+  for(r=0;r<N;r++){
+    h+='<div>'+(r+1)+'</div>';
+    for(c=0;c<N;c++){
+      k="c";
+      if(B.shots[r][c]===1)k+=" m";
+      else if(B.shots[r][c]===2)k+=sk[r+","+c]?" k h":" h";
+      else if(showShips&&B.occ[r][c])k+=" s";
+      if(play&&!B.shots[r][c])k+=" q";
+      h+='<div class="'+k+'" data-r="'+r+'" data-c="'+c+'"></div>';
+    }
+  }
+  el.innerHTML=h+overlay(B,showShips);
+}
+function say(t){$("status").textContent=t}
+function render(){
+  if(!P)return;
+  var my=phase==="play"&&turn==="p"&&!waiting;
+  draw(P,$("mine"),true,false);
+  if(C)draw(C,$("enemy"),false,my);
+  $("enemy").className="board"+(my?" on":"");
+  $("myLeft").textContent="Кораблей: "+left(P);
+  $("enemyLeft").textContent=C?"Кораблей: "+(mode==="net"?N-C.ships.length:left(C)):"";
+  placerUI();
+}
+function panel(id){["menu","lobbyBox","guestBox","game"].forEach(function(p){$(p).classList.toggle("hide",p!==id)});$("chatBox").classList.toggle("hide",!(mode==="net"&&(id==="lobbyBox"||id==="game")))}
+function btns(sh,st){$("shuffle").classList.toggle("hide",!sh);$("start").classList.toggle("hide",!st);$("rematch").classList.add("hide")}
+
+/* ---------- против компьютера ---------- */
+function startAI(){
+  mode="ai";P=fleet();C=fleet();phase="setup";hits=[];turn="p";waiting=false;meReady=false;oppReady=false;
+  panel("game");$("enemyBox").classList.add("hide");$("start").textContent="В бой";btns(true,true);
+  say("Расставьте корабли сами или нажмите «Случайно», затем «В бой».");render();
+}
+function finish(win,txt){
+  phase="over";btns(false,false);snd(win?"win":"lose");$("rematch").classList.remove("hide");
+  say(txt||(win?"Победа! Вы потопили весь флот противника.":"Поражение: все ваши корабли потоплены."));render();
+}
+function aiMove(){
+  if(phase!=="play"||mode!=="ai")return;
+  var cand=[],r,c;
+  if(hits.length){
+    var hz=hits.length>1&&hits[0][0]===hits[1][0],vt=hits.length>1&&hits[0][1]===hits[1][1];
+    var dirs=hz?[[0,1],[0,-1]]:vt?[[1,0],[-1,0]]:[[0,1],[0,-1],[1,0],[-1,0]];
+    hits.forEach(function(h){dirs.forEach(function(d){
+      var a=h[0]+d[0],b=h[1]+d[1];
+      if(a>=0&&b>=0&&a<N&&b<N&&!P.shots[a][b])cand.push([a,b]);
+    })});
+  }
+  if(!cand.length){
+    var all=[],par=[];
+    for(r=0;r<N;r++)for(c=0;c<N;c++)if(!P.shots[r][c]){all.push([r,c]);if((r+c)%2===0)par.push([r,c])}
+    cand=par.length?par:all;
+  }
+  var t=cand[rnd(cand.length)],res=shoot(P,t[0],t[1]),name=L[t[1]]+(t[0]+1);snd(res);
+  if(res==="miss"){turn="p";say("Компьютер выстрелил в "+name+" и промахнулся. Ваш ход.");render();return}
+  if(res==="sunk"){hits=[]}else hits.push(t);
+  if(left(P)===0){finish(false);return}
+  say("Компьютер стреляет в "+name+": "+(res==="sunk"?"ваш корабль потоплен!":"попадание!")+" Он ходит снова.");
+  render();setTimeout(aiMove,800);
+}
+
+/* ---------- игра с другом (через общедоступный сервер связи MQTT) ---------- */
+function enc8(x){return new TextEncoder().encode(x)}
+function varLen(n){var a=[],b;do{b=n%128;n=Math.floor(n/128);if(n>0)b|=128;a.push(b)}while(n>0);return a}
+function mstr(x){var b=enc8(x);return [b.length>>8,b.length&255].concat(Array.from(b))}
+function pkt(first,body){return new Uint8Array([first].concat(varLen(body.length),body))}
+function mqConnect(url){
+  return new Promise(function(res,rej){
+    var sk,ok=false,to;
+    try{sk=new WebSocket(url,"mqtt")}catch(e){rej(e);return}
+    sk.binaryType="arraybuffer";
+    to=setTimeout(function(){if(!ok){try{sk.close()}catch(e){}rej(new Error("timeout"))}},8000);
+    sk.onopen=function(){sk.send(pkt(0x10,mstr("MQTT").concat([4,2,0,60],mstr("mb"+myId))))};
+    sk.onmessage=function(e){var d=new Uint8Array(e.data);if(!ok&&d[0]===0x20&&d[3]===0){ok=true;clearTimeout(to);res(sk)}};
+    sk.onerror=function(){if(!ok){clearTimeout(to);rej(new Error("ws"))}};
+    sk.onclose=function(){if(!ok){clearTimeout(to);rej(new Error("closed"))}};
+  });
+}
+function mqParse(buf,cb){
+  var i=0;
+  while(i<buf.length){
+    var first=buf[i++],len=0,mul=1,b;
+    do{b=buf[i++];len+=(b&127)*mul;mul*=128}while(b&128);
+    var end=i+len;
+    if((first>>4)===3){
+      var tl=(buf[i]<<8)|buf[i+1],pos=i+2+tl;
+      if(((first>>1)&3)>0)pos+=2;
+      try{cb(JSON.parse(new TextDecoder().decode(buf.slice(pos,end))))}catch(e){}
+    }
+    i=end;
+  }
+}
+function send(o,retain){
+  if(!ws||ws.readyState!==1)return;
+  o.f=myId;
+  ws.send(pkt(retain?0x31:0x30,mstr(topic).concat(Array.from(enc8(JSON.stringify(o))))));
+}
+function closeNet(){
+  netActive=false;started=false;lobbySeen=0;$("chatLog").innerHTML="";meRe=false;oppRe=false;
+  clearInterval(pingT);clearInterval(joinT);clearTimeout(resendT);clearInterval(hbT);clearInterval(lobbyT);
+  if(ws){ws.onclose=null;try{ws.close()}catch(e){}}
+  ws=null;replies={};joined=false;meReady=false;oppReady=false;waiting=false;
+}
+function attach(sk,code,keep){
+  ws=sk;topic="mbattle/"+code;codeNow=code;netActive=true;
+  if(!keep){joined=false;replies={}}
+  ws.send(pkt(0x82,[0,1].concat(mstr(topic),[0])));
+  ws.onmessage=function(e){mqParse(new Uint8Array(e.data),onNet)};
+  ws.onclose=function(){
+    clearInterval(pingT);
+    if(netActive){if(phase!=="menu")say("Связь прервалась. Переподключаюсь…");setTimeout(reconnect,1500)}
+  };
+  clearInterval(pingT);
+  pingT=setInterval(function(){if(ws&&ws.readyState===1)ws.send(new Uint8Array([0xC0,0]))},20000);
+}
+async function reconnect(){
+  if(reconnecting||!netActive||brokerIdx<0)return;
+  if(ws&&ws.readyState===1)return;
+  reconnecting=true;
+  try{
+    var sk=await mqConnect(BROKERS[brokerIdx]);
+    if(netActive){
+      attach(sk,codeNow,true);
+      if(meReady)send({t:"ready"});
+      if(!isHost&&!joined)send({t:"join"},true);
+      if(phase!=="menu"&&phase!=="over")say(joined?"Связь восстановлена.":"Отправьте код другу и ждите.");
+    }else{try{sk.close()}catch(e){}}
+  }catch(e){if(netActive)setTimeout(reconnect,3000)}
+  reconnecting=false;
+}
+document.addEventListener("visibilitychange",function(){if(!document.hidden)reconnect()});
+function startSetup(){
+  mode="net";P=fleet();C={occ:grid(),ships:[],shots:grid()};phase="setup";replies={};meRe=false;oppRe=false;round++;
+  meReady=false;oppReady=false;waiting=false;turn=(isHost===hostFirst)?"p":"c";
+  panel("game");$("enemyBox").classList.add("hide");$("start").textContent="Я готов";btns(true,true);
+  say("Игра началась! Расставьте корабли сами или нажмите «Случайно», затем «Я готов».");render();
+}
+function updateLobby(){
+  if(phase!=="lobby")return;
+  var on=lobbySeen&&Date.now()-lobbySeen<15000;
+  $("pl1").textContent="Вы: "+(isHost?"хозяин игры":"гость")+" ✓";
+  $("pl2").textContent=(isHost?"Соперник: ":"Хозяин: ")+(on?"на месте ✓":(isHost?"ждём подключения…":"нет связи…"));
+  $("pl2").classList.toggle("on",!!on);
+  var b=$("lobbyStart");b.classList.toggle("hide",!isHost);b.disabled=!on;
+  $("lobbyHint").textContent=isHost?(on?"Все на месте. Нажмите «Начать игру».":"Отправьте код другу и дождитесь, пока он подключится."):"Ждём, пока хозяин начнёт игру.";
+}
+function showLobby(code){
+  mode="net";phase="lobby";panel("lobbyBox");$("codeShow").textContent=code;
+  updateLobby();clearInterval(lobbyT);lobbyT=setInterval(updateLobby,1500);
+}
+function startHB(){
+  clearInterval(hbT);
+  hbT=setInterval(function(){send({t:"hi",p:phase==="lobby"?0:1})},4000);
+  send({t:"hi",p:phase==="lobby"?0:1});
+}
+function onNet(m){
+  if(!m||m.f===myId)return;
+  var now=Date.now();
+  if(m.t==="join"&&isHost){
+    lobbySeen=now;send({t:"welcome"});
+    if(!joined){joined=true;startHB();updateLobby()}
+    return;
+  }
+  if(m.t==="welcome"&&!isHost){
+    lobbySeen=now;
+    if(!joined){joined=true;clearInterval(joinT);startHB();showLobby(codeNow);say("Вы в лобби. Ждём, пока хозяин начнёт игру.")}
+    return;
+  }
+  if(!joined)return;
+  if(m.t==="chat"&&typeof m.x==="string"){addChat("Соперник",m.x.slice(0,200));snd("chat");return}
+  if(m.t==="rematch"){if(m.g===round){oppRe=true;checkRe()}return}
+  if(m.t==="hi"){lobbySeen=now;if(isHost&&started&&m.p===0)send({t:"start"});updateLobby();return}
+  if(m.t==="start"){if(!isHost&&phase==="lobby")startSetup();return}
+  onMsg(m);
+}
+function maybeStart(){
+  if(meReady&&oppReady&&phase==="setup"){
+    phase="play";turn=(isHost===hostFirst)?"p":"c";waiting=false;
+    $("enemyBox").classList.remove("hide");btns(false,false);
+    say(turn==="p"?"Ваш ход. Нажмите на клетку поля противника.":"Ход соперника…");render();
+  }
+}
+function onMsg(m){
+  if(m.t==="ready"){oppReady=true;if(!meReady&&phase==="setup")say("Соперник готов. Расставьте флот и нажмите «Я готов».");maybeStart();return}
+  if(phase!=="play"&&phase!=="over")return;
+  if(m.t==="shot"){
+    if(replies[m.ix]){send(replies[m.ix]);return}
+    if(phase!=="play")return;
+    var r=Math.floor(m.ix/10),c=m.ix%10,res=shoot(P,r,c),o={t:"reply",ix:m.ix,res:res==="miss"?"m":res==="hit"?"h":"k"};
+    if(res==="sunk")o.ship=shipAt(P,r,c).map(function(x){return x[0]*10+x[1]});
+    var lost=left(P)===0;if(lost)o.lost=true;
+    replies[m.ix]=o;send(o);snd(res);
+    if(lost){finish(false);return}
+    if(res==="miss"){turn="p";say("Соперник промахнулся. Ваш ход.")}
+    else say(res==="sunk"?"Соперник потопил ваш корабль и стреляет снова…":"Соперник попал и стреляет снова…");
+    render();return;
+  }
+  if(m.t==="reply"){
+    var rr=Math.floor(m.ix/10),cc=m.ix%10;
+    if(C.shots[rr][cc])return;
+    clearTimeout(resendT);
+    C.shots[rr][cc]=m.res==="m"?1:2;snd(m.res==="m"?"miss":m.res==="h"?"hit":"sunk");
+    if(m.res==="k"&&m.ship){var sh=m.ship.map(function(z){return [Math.floor(z/10),z%10]});C.ships.push(sh);fence(C,sh)}
+    waiting=false;
+    if(m.lost){finish(true);return}
+    if(m.res==="m"){turn="c";say("Мимо. Ход соперника…")}
+    else say(m.res==="k"?"Корабль потоплен! Стреляйте снова.":"Попадание! Стреляйте снова.");
+    render();
+  }
+}
+function fireShot(ix){
+  waiting=true;say("Ждём ответ соперника…");render();
+  (function go(){if(!waiting)return;send({t:"shot",ix:ix});resendT=setTimeout(go,4000)})();
+}
+async function hostCreate(){
+  closeNet();isHost=true;mode="net";phase="lobby";panel("lobbyBox");$("codeShow").textContent="…";updateLobby();
+  say("Подключаюсь к серверу связи…");
+  var sk=null,bi=-1,k;
+  for(k=0;k<BROKERS.length;k++){try{sk=await mqConnect(BROKERS[k]);bi=k;break}catch(e){}}
+  if(!sk){say("Не удалось подключиться к серверу связи. Проверьте интернет и попробуйте снова.");return}
+  var code=String(bi+1);for(k=0;k<5;k++)code+=CH[rnd(CH.length)];
+  brokerIdx=bi;attach(sk,code);
+  showLobby(code);
+  say("Отправьте код другу и ждите, пока он подключится.");
+}
+async function joinGame(){
+  var code=$("codeIn").value.trim().toUpperCase(),bi=parseInt(code[0],10)-1;
+  if(code.length!==6||!(bi>=0&&bi<BROKERS.length)){say("Код не подходит. Он состоит из 6 символов.");return}
+  closeNet();isHost=false;say("Подключаюсь к серверу связи…");
+  var sk;
+  try{sk=await mqConnect(BROKERS[bi])}catch(e){say("Не удалось подключиться к серверу связи. Проверьте интернет и попробуйте снова.");return}
+  brokerIdx=bi;attach(sk,code);
+  say("Ищу игру с этим кодом…");
+  var tries=0;
+  send({t:"join"},true);
+  joinT=setInterval(function(){
+    tries++;
+    if(joined){clearInterval(joinT);return}
+    if(tries>40){clearInterval(joinT);say("Игра с таким кодом не отвечает. Проверьте код и убедитесь, что друг не закрыл страницу.");return}
+    send({t:"join"},true);
+  },2000);
+}
+function copyCode(){
+  var t=$("codeShow").textContent;
+  if(navigator.clipboard){navigator.clipboard.writeText(t).then(function(){say("Код скопирован. Отправьте его другу.")},function(){say("Выделите код и скопируйте вручную.")})}
+  else say("Выделите код и скопируйте вручную.");
+}
+
+/* ---------- звук ---------- */
+var AC=null,soundOn=true,meRe=false,oppRe=false,hostFirst=true,round=0,selLen=4,horiz=true,lastChat=0;
+function ac(){
+  if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
+  if(AC&&AC.state==="suspended")AC.resume();
+  return AC;
+}
+function tone(f,d,t0,type,vol,f2){
+  var a=ac();if(!a)return;
+  var o=a.createOscillator(),g=a.createGain(),t=a.currentTime+t0;
+  o.type=type||"sine";o.frequency.setValueAtTime(f,t);
+  if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);
+  g.gain.setValueAtTime(vol||.2,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+  o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.02);
+}
+function noise(d,t0,vol,fq){
+  var a=ac();if(!a)return;
+  var n=Math.floor(a.sampleRate*d),b=a.createBuffer(1,n,a.sampleRate),x=b.getChannelData(0),i,t=a.currentTime+t0;
+  for(i=0;i<n;i++)x[i]=Math.random()*2-1;
+  var src=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();
+  src.buffer=b;f.type="lowpass";f.frequency.value=fq||1200;
+  g.gain.setValueAtTime(vol||.3,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+  src.connect(f);f.connect(g);g.connect(a.destination);src.start(t);
+}
+function vibe(v){try{if(navigator.vibrate)navigator.vibrate(v)}catch(e){}}
+function snd(k){
+  if(!soundOn)return;
+  try{
+    if(k==="miss"){noise(.35,0,.25,900);tone(300,.25,0,"sine",.08,120)}
+    else if(k==="hit"){noise(.25,0,.4,2500);tone(140,.3,0,"square",.18,50);vibe(60)}
+    else if(k==="sunk"){noise(.5,0,.5,3000);tone(200,.6,0,"sawtooth",.2,40);tone(120,.5,.15,"square",.2,35);vibe([80,40,80])}
+    else if(k==="win"){[523,659,784,1047].forEach(function(f,i){tone(f,.28,i*.16,"triangle",.22)})}
+    else if(k==="lose"){[392,330,262,196].forEach(function(f,i){tone(f,.35,i*.2,"sawtooth",.15)})}
+    else if(k==="chat"){tone(880,.12,0,"sine",.12);tone(1320,.12,.09,"sine",.1)}
+    else if(k==="place"){tone(500,.06,0,"square",.07)}
+  }catch(e){}
+}
+$("sndBtn").onclick=function(){soundOn=!soundOn;$("sndBtn").textContent=soundOn?"🔊":"🔇";if(soundOn){ac();snd("place")}};
+document.addEventListener("pointerdown",function(){ac()},{once:true});
+
+/* ---------- ручная расстановка ---------- */
+function placed(len){return P.ships.filter(function(s){return s.length===len}).length}
+function need(len){return FLEET.filter(function(x){return x===len}).length-placed(len)}
+function placerUI(){
+  var show=phase==="setup"&&!meReady&&!!P;
+  $("placer").classList.toggle("hide",!show);
+  if(!show)return;
+  if(need(selLen)<1){for(var l=4;l>=1;l--)if(need(l)>0){selLen=l;break}}
+  var h="";
+  [4,3,2,1].forEach(function(l){var n=need(l);h+='<button data-l="'+l+'" class="'+(l===selLen&&n>0?"on":"")+'"'+(n?"":" disabled")+'>'+l+'-палубный ×'+n+'</button>'});
+  $("selRow").innerHTML=h;
+  $("rot").textContent="Положение: "+(horiz?"горизонтально":"вертикально");
+  $("plLeft").textContent="Осталось: "+(FLEET.length-P.ships.length);
+  $("start").disabled=P.ships.length!==FLEET.length;
+}
+$("mine").addEventListener("click",function(e){
+  var t=e.target;
+  if(phase!=="setup"||meReady||!t.dataset||t.dataset.r===undefined)return;
+  var r=+t.dataset.r,c=+t.dataset.c,sh=shipAt(P,r,c),i;
+  if(sh){
+    P.ships.splice(P.ships.indexOf(sh),1);
+    sh.forEach(function(x){P.occ[x[0]][x[1]]=0});
+    selLen=sh.length;snd("place");render();return;
+  }
+  if(need(selLen)<1)return;
+  var cells=[];
+  for(i=0;i<selLen;i++)cells.push([r+(horiz?0:i),c+(horiz?i:0)]);
+  var ok=cells.every(function(x){return x[0]<N&&x[1]<N&&free(P.occ,x[0],x[1])});
+  if(!ok){say("Сюда корабль не встаёт: он выходит за поле или касается другого.");return}
+  cells.forEach(function(x){P.occ[x[0]][x[1]]=1});
+  P.ships.push(cells);snd("place");
+  if(P.ships.length===FLEET.length)say("Все корабли на месте. Нажмите «"+(mode==="net"?"Я готов":"В бой")+"».");
+  render();
+});
+$("selRow").addEventListener("click",function(e){
+  var b=e.target.closest?e.target.closest("button"):null;
+  if(b&&!b.disabled&&phase==="setup"&&!meReady){selLen=+b.dataset.l;render()}
+});
+$("rot").onclick=function(){horiz=!horiz;render()};
+$("clear").onclick=function(){
+  if(phase!=="setup"||meReady)return;
+  P={occ:grid(),ships:[],shots:grid()};render();
+};
+
+/* ---------- реванш ---------- */
+function checkRe(){if(meRe&&oppRe){hostFirst=!hostFirst;startSetup()}}
+$("rematch").onclick=function(){
+  if(mode!=="net"){startAI();return}
+  if(meRe||phase!=="over")return;
+  meRe=true;send({t:"rematch",g:round});
+  say("Реванш предложен. Ждём согласия соперника…");
+  setTimeout(function(){if(meRe&&phase==="over")send({t:"rematch",g:round})},2500);
+  checkRe();
+};
+
+/* ---------- чат ---------- */
+function addChat(who,text){
+  var log=$("chatLog"),d=document.createElement("div"),b=document.createElement("b");
+  b.textContent=who+": ";d.appendChild(b);d.appendChild(document.createTextNode(text));
+  log.appendChild(d);
+  while(log.children.length>100)log.removeChild(log.firstChild);
+  log.scrollTop=log.scrollHeight;
+}
+function sendChat(){
+  var inp=$("chatIn"),text=inp.value.trim().slice(0,200);
+  if(!text||!joined||Date.now()-lastChat<600)return;
+  lastChat=Date.now();
+  send({t:"chat",x:text});addChat("Вы",text);inp.value="";
+}
+$("chatSend").onclick=sendChat;
+$("chatIn").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();sendChat()}});
+
+/* ---------- события ---------- */
+$("enemy").addEventListener("click",function(e){
+  var t=e.target;
+  if(phase!=="play"||turn!=="p"||waiting||!t.dataset||t.dataset.r===undefined)return;
+  var r=+t.dataset.r,c=+t.dataset.c;
+  if(C.shots[r][c])return;
+  if(mode==="net"){fireShot(r*10+c);return}
+  var res=shoot(C,r,c);snd(res);
+  if(left(C)===0){finish(true);return}
+  if(res==="miss"){turn="c";say("Мимо. Ход компьютера…");render();setTimeout(aiMove,800)}
+  else{say(res==="sunk"?"Корабль потоплен! Стреляйте снова.":"Попадание! Стреляйте снова.");render()}
+});
+$("shuffle").onclick=function(){if(!meReady){P=fleet();render()}};
+$("start").onclick=function(){
+  if(phase==="setup"&&P.ships.length!==FLEET.length){say("Сначала расставьте все 10 кораблей или нажмите «Случайно».");return}
+  if(mode==="net"){
+    if(meReady)return;
+    meReady=true;btns(false,false);send({t:"ready"});render();
+    say(oppReady?"Начинаем!":"Ждём, пока соперник расставит флот.");maybeStart();return;
+  }
+  phase="play";turn="p";$("enemyBox").classList.remove("hide");btns(false,false);
+  say("Ваш ход. Нажмите на клетку поля противника.");render();
+};
+Array.prototype.forEach.call(document.querySelectorAll(".backBtn"),function(b){
+  b.onclick=function(){closeNet();phase="menu";P=null;C=null;panel("menu");say("Выберите режим игры.")};
+});
+$("mAI").onclick=startAI;
+$("mHost").onclick=hostCreate;
+$("mGuest").onclick=function(){closeNet();panel("guestBox");$("codeIn").value="";say("Введите код, который прислал друг.")};
+$("guestGo").onclick=joinGame;
+$("copyCode").onclick=copyCode;
+$("lobbyStart").onclick=function(){if(!isHost||phase!=="lobby")return;started=true;send({t:"start"});startSetup()};
+say("Выберите режим игры.");
+})();
+</script>
+</body>
+</html>

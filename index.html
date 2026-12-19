@@ -129,8 +129,8 @@ input{font:inherit;font-size:20px;color:var(--ink);background:transparent;border
     <div class="chatrow"><input id="chatIn" maxlength="200" placeholder="Сообщение…"><button id="chatSend">Отправить</button></div>
   </section>
 </main>
+  <script>window.onerror=function(m,u,l){document.getElementById("status").textContent="Строка "+l+": "+m};</script>
 <script>
-window.onerror=function(m,u,l){document.getElementById("status").textContent="Ошибка в строке "+l+": "+m};
 (function(){
 if(window.Telegram&&window.Telegram.WebApp){try{window.Telegram.WebApp.ready();window.Telegram.WebApp.expand()}catch(e){}}
 var AdInt=null,AdRew=null;
